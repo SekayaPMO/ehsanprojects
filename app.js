@@ -18,7 +18,7 @@ const prog=p=>B.weights.reduce((a,w,i)=>a+w*(p.st[i]||0)/100,0);
 const LIC='استخراج التراخيص';
 const stages=p=>{const a=STN[p.type].map((t,i)=>[t,p.st[i]||0,COL[i]]);if(p.type==='w')a.splice(1,0,[LIC,p.lic||0,COL[0]]);return a};
 const cur=p=>{const a=stages(p);return [...a].reverse().find(s=>s[1]>0)||a[0]};
-const src=(x,s)=>x.a?'/_blob/'+encodeURIComponent(x.a):'p/'+encodeURIComponent(x.f)+(s?'s':'')+'.jpg';
+const src=(x,s)=>'p/'+encodeURIComponent(x.f)+(s?'s':'')+'.jpg';
 const seg=(p,l)=>`<div class="seg" role="img" aria-label="${l||'الإنجاز '+r0(prog(p))+'%، المخطط '+r0(p.plan)+'%'}">${B.weights.map((w,i)=>w?`<i style="flex:${w} 1 0"><u style="width:${p.st[i]}%;background:${COL[i]}"></u></i>`:'').join('')}<em style="inset-inline-start:${p.plan}%"></em></div>`;
 const vof=id=>V.filter(v=>v.p===id);
 
