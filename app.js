@@ -85,7 +85,6 @@ async function mapInit(){
   const road=L.geoJSON(rd,{pane:'road',interactive:false,style:f=>({color:f.properties.k==1?'#c96f1c':'#8b6b4a',weight:f.properties.k==1?1.8:1.1,opacity:.75})});
   const rank=r=>L.layerGroup(B.towns.filter(t=>t[3]===r).map(t=>L.marker([t[1],t[2]],{pane:'town',interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],iconAnchor:[0,8],html:`<span class="town ${r==1?'b':''}" style="${t[4]==='u'?'flex-direction:column-reverse;gap:0;transform:translate(-50%,-14px)':t[4]==='e'?'direction:ltr;transform:translateX(-3px)':'transform:translateX(calc(-100% + 3px))'}">${t[0]}</span>`})}))),t1=rank(1).addTo(map),t2=rank(2);
   pins=L.layerGroup().addTo(map);
-  // the hosted copy (window.MAP_LIVE) also offers live satellite tiles; inside Claude remote images are blocked, so the plain map is the only one
   if(LIVE){
     const sat=L.tileLayer('https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg',{pane:'sat',maxNativeZoom:14,maxZoom:15,attribution:'<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless</a> by EOX (Contains modified Copernicus Sentinel data 2024)'});
     const lay=on=>{$('lay1').setAttribute('aria-pressed',!on);$('lay2').setAttribute('aria-pressed',on);on?sat.addTo(map):sat.remove();map.setMaxZoom(on?15:10.5);const o=on?0:1;reg.setStyle({color:on?'#fff':'#8fb0cf',fillOpacity:o});fil.setStyle({fillOpacity:o});out.setStyle({color:on?'#dfe7ee':'#c3ccd6',fillOpacity:o});$('map').classList.toggle('sat',on);draw()};
