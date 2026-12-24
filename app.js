@@ -20,6 +20,7 @@ const stages=p=>{const a=STN[p.type].map((t,i)=>[t,p.st[i]||0,COL[i]]);if(p.type
 const cur=p=>{const a=stages(p);return [...a].reverse().find(s=>s[1]>0)||a[0]};
 const src=(x,s)=>'p/'+encodeURIComponent(x.f)+(s?'s':'')+'.jpg';
 const seg=(p,l)=>`<div class="seg" role="img" aria-label="${l||'الإنجاز '+r0(prog(p))+'%، المخطط '+r0(p.plan)+'%'}">${B.weights.map((w,i)=>w?`<i style="flex:${w} 1 0"><u style="width:${p.st[i]}%;background:${COL[i]}"></u></i>`:'').join('')}<em style="inset-inline-start:${p.plan}%"></em></div>`;
+const median=v=>{const a=[...v].sort((x,y)=>x-y),m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2};
 const vof=id=>V.filter(v=>v.p===id);
 
 function merge(){
@@ -33,9 +34,9 @@ function merge(){
 const upd=()=>[B.updated,meta.updated].filter(Boolean).sort().pop();
 
 function head(){
-  const n=P.length,s=P.filter(p=>p.type==='s').length,avg=P.reduce((a,p)=>a+prog(p),0)/n,pl=P.reduce((a,p)=>a+p.plan,0)/n,rg=new Set(P.map(p=>p.region)).size,ph=V.reduce((a,v)=>a+v.ph.length,0);
-  $('say').textContent=`${cnt(n,PRJ)} في ${cnt(rg,['منطقة واحدة','منطقتين','مناطق','منطقة'])} تنفذها مؤسسة سقاية الأهلية. بلغ متوسط الإنجاز ${r0(avg)}% حتى ${dt(upd())}، والمخطط لهذه الفترة ${r0(pl)}%.`;
-  $('figs').innerHTML=[[r0(avg)+'%','متوسط الإنجاز'],[nf(n),`${cnt(s,['محطة تنقية','محطتا تنقية','محطات تنقية','محطة تنقية'])} و${cnt(n-s,['بئر','بئران','آبار','بئرًا'])}`],[nf(P.reduce((a,p)=>a+(+p.ben||0),0)),'مستفيد'],[nf(V.length),`زيارة ومتابعة ميدانية، موثقة بـ${cnt(ph,PIC)}`]].map(([a,b])=>`<div><dt>${b}</dt><dd>${a}</dd></div>`).join('');
+  const n=P.length,s=P.filter(p=>p.type==='s').length,mid=median(P.map(prog)),pl=median(P.map(p=>+p.plan)),rg=new Set(P.map(p=>p.region)).size,ph=V.reduce((a,v)=>a+v.ph.length,0);
+  $('say').textContent=`${cnt(n,PRJ)} في ${cnt(rg,['منطقة واحدة','منطقتين','مناطق','منطقة'])} تنفذها مؤسسة سقاية الأهلية. بلغ وسيط الإنجاز ${r0(mid)}% حتى ${dt(upd())}، والمخطط لهذه الفترة ${r0(pl)}%.`;
+  $('figs').innerHTML=[[r0(mid)+'%','وسيط الإنجاز'],[nf(n),`${cnt(s,['محطة تنقية','محطتا تنقية','محطات تنقية','محطة تنقية'])} و${cnt(n-s,['بئر','بئران','آبار','بئرًا'])}`],[nf(P.reduce((a,p)=>a+(+p.ben||0),0)),'مستفيد'],[nf(V.length),`زيارة ومتابعة ميدانية، موثقة بـ${cnt(ph,PIC)}`]].map(([a,b])=>`<div><dt>${b}</dt><dd>${a}</dd></div>`).join('');
   $('upd').textContent=`تُحدّث البيانات من فريق إدارة المشاريع في مؤسسة سقاية الأهلية. آخر تحديث ${dt(upd())}.`;
 }
 function list(){
