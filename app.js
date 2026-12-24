@@ -127,7 +127,7 @@ $('strip').addEventListener('keydown',e=>{const d=e.key==='ArrowLeft'?1:e.key===
 
 // ---------- start
 (async()=>{
-  try{B=await(await fetch('data.json')).json()}catch{$('say').textContent='تعذر تحميل البيانات. حدّث الصفحة وحاول مرة أخرى.';return}
+  try{B=await(await fetch('data.json',{cache:'no-cache'})).json()}catch{$('say').textContent='تعذر تحميل البيانات. حدّث الصفحة وحاول مرة أخرى.';return}
   render();route();mapInit().catch(()=>{$('map').innerHTML='<p style="padding:70px 20px">تعذر تحميل الخريطة. مواقع المشاريع متاحة من صفحة كل مشروع.</p>'});
 })();
 }
