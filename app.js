@@ -75,30 +75,25 @@ const step=(s,d)=>s.scrollBy({left:-d*(s.id==='strip'?s.firstElementChild.offset
 function pinSvg(p,nm){const a=prog(p),y=36-a*.33,c=p.type==='s'?'#0d318b':'#0f5a7e',k='c'+p.id;return `<span class="pin"><svg width="34" height="43" viewBox="0 0 30 38"><defs><clipPath id="${esc(k)}"><path d="M15 2C20 10 27 16 27 24a12 12 0 0 1-24 0C3 16 10 10 15 2Z"/></clipPath></defs><path d="M15 2C20 10 27 16 27 24a12 12 0 0 1-24 0C3 16 10 10 15 2Z" fill="#fff"/><rect x="0" y="${y}" width="30" height="${38-y}" fill="${p.type==='s'?'#0d318b':'#43b6e1'}" clip-path="url(#${esc(k)})"/><path d="M15 2C20 10 27 16 27 24a12 12 0 0 1-24 0C3 16 10 10 15 2Z" fill="none" stroke="${c}" stroke-width="2.6"/></svg>${nm?`<b class="nm">${esc(p.name)}</b>`:''}</span>`}
 const grpSvg=n=>`<span class="pin"><svg width="42" height="53" viewBox="0 0 30 38"><path d="M15 2C20 10 27 16 27 24a12 12 0 0 1-24 0C3 16 10 10 15 2Z" fill="#092340" stroke="#fff" stroke-width="1.6"/><text x="15" y="29" text-anchor="middle" fill="#fff" font-size="13" font-weight="700" font-family="inherit">${n}</text></svg></span>`;
 async function mapInit(){
-  const [rg,ar,rd,fl,hi]=await Promise.all(['regions','around','roads','fill','hi'].map(f=>fetch('map/'+f+'.json').then(r=>r.json())));
-  map=L.map('map',{zoomControl:false,scrollWheelZoom:false,minZoom:4,maxZoom:LIVE?15:10.5,zoomSnap:.25,maxBounds:BB,maxBoundsViscosity:1,attributionControl:true});
-  map.attributionControl.setPrefix('').addAttribution('Natural Earth, ASTER GDEM (METI, NASA)'); L.control.zoom({position:'bottomleft',zoomInTitle:'تقريب',zoomOutTitle:'تبعيد'}).addTo(map);
-  for(const [n,z] of [['land',150],['near',200],['reg',250],['road',260],['town',450]]){map.createPane(n).style.zIndex=z} map.getPane('town').style.pointerEvents='none';
-  const land=L.imageOverlay('map/land.jpg',[[14,32],[34.5,59]],{pane:'land'}).addTo(map);
-  const out=L.geoJSON(ar,{pane:'reg',interactive:false,style:{color:'#8fa6bb',weight:1,fillColor:'#eceff2',fillOpacity:.35}}).addTo(map);
-  const fil=L.geoJSON(fl,{pane:'reg',interactive:false,style:{stroke:false,fillColor:'#fdfeff',fillOpacity:0}}).addTo(map);
-  const reg=L.geoJSON(rg,{pane:'reg',interactive:false,style:{color:'#fff',weight:1.6,fillColor:'#fff',fillOpacity:0}}).addTo(map);
+  const [rg,ar,rd,fl]=await Promise.all(['regions','around','roads','fill'].map(f=>fetch('map/'+f+'.json').then(r=>r.json())));
+  map=L.map('map',{zoomControl:false,scrollWheelZoom:false,minZoom:4,maxZoom:10.5,zoomSnap:.25,maxBounds:BB,maxBoundsViscosity:1,attributionControl:true});
+  map.attributionControl.setPrefix('').addAttribution('Natural Earth'); L.control.zoom({position:'bottomleft',zoomInTitle:'تقريب',zoomOutTitle:'تبعيد'}).addTo(map);
+  for(const [n,z] of [['sat',150],['reg',250],['road',260],['town',450]]){map.createPane(n).style.zIndex=z} map.getPane('town').style.pointerEvents='none';
+  const out=L.geoJSON(ar,{pane:'reg',interactive:false,style:{color:'#c3ccd6',weight:1,fillColor:'#e3e8ed',fillOpacity:1}}).addTo(map);
+  const fil=L.geoJSON(fl,{pane:'reg',interactive:false,style:{stroke:false,fillColor:'#fdfeff',fillOpacity:1}}).addTo(map);
+  const reg=L.geoJSON(rg,{pane:'reg',interactive:false,style:{color:'#8fb0cf',weight:1.6,fillColor:'#fdfeff',fillOpacity:1}}).addTo(map);
   const road=L.geoJSON(rd,{pane:'road',interactive:false,style:f=>({color:f.properties.k==1?'#c96f1c':'#8b6b4a',weight:f.properties.k==1?1.8:1.1,opacity:.75})});
   const rank=r=>L.layerGroup(B.towns.filter(t=>t[3]===r).map(t=>L.marker([t[1],t[2]],{pane:'town',interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],iconAnchor:[0,8],html:`<span class="town ${r==1?'b':''}" style="${t[4]==='u'?'flex-direction:column-reverse;gap:0;transform:translate(-50%,-14px)':t[4]==='e'?'direction:ltr;transform:translateX(-3px)':'transform:translateX(calc(-100% + 3px))'}">${t[0]}</span>`})}))),t1=rank(1).addTo(map),t2=rank(2);
   pins=L.layerGroup().addTo(map);
-  // terrain: one light image for the whole view, plus sharper blocks that load only when zoomed in and only where the map is looking
-  let mode=1; const blocks=hi.map(([k,s,w,n,e])=>({b:L.latLngBounds([s,w],[n,e]),l:L.imageOverlay('map/hi/'+k+'.webp',[[s,w],[n,e]],{pane:'land'})}));
-  const sharp=()=>{const on=mode==1&&map.getZoom()>=6.6,v=map.getBounds();for(const x of blocks)on&&v.intersects(x.b)?map.addLayer(x.l):map.removeLayer(x.l)};
-  // live tiles: NASA relief past the built-in detail, and Sentinel-2 imagery
-  const near=LIVE&&L.tileLayer('https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/ASTER_GDEM_Color_Shaded_Relief/default/GoogleMapsCompatible_Level12/{z}/{y}/{x}.jpg',{pane:'near',maxNativeZoom:12,minZoom:9.5,maxZoom:15}),
-    sat=LIVE&&L.tileLayer('https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg',{pane:'near',maxNativeZoom:14,maxZoom:15,attribution:'<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless</a> by EOX (Contains modified Copernicus Sentinel data 2024)'});
-  const lay=n=>{mode=n;for(const k of [1,2,3])$('lay'+k)?.setAttribute('aria-pressed',n==k);const f=n==2?1:0;
-    f?land.remove():land.addTo(map);reg.setStyle({color:f?'#8fb0cf':'#fff',fillColor:'#fdfeff',fillOpacity:f});fil.setStyle({fillOpacity:f});out.setStyle(f?{color:'#c3ccd6',fillColor:'#e3e8ed',fillOpacity:1}:{color:'#8fa6bb',fillColor:'#eceff2',fillOpacity:n==3?0:.35});
-    if(LIVE){n==1?near.addTo(map):near.remove();n==3?sat.addTo(map):sat.remove();$('map').classList.toggle('sat',n==3)}sharp()};
-  if(LIVE){$('lay2').insertAdjacentHTML('afterend','<button id="lay3" aria-pressed="false">قمر صناعي</button>');$('lay3').onclick=()=>lay(3)}
-  $('lay1').onclick=()=>lay(1);$('lay2').onclick=()=>lay(2);$('lay0').onclick=()=>{map.closePopup();fit()};
+  // the hosted copy (window.MAP_LIVE) also offers live satellite tiles; inside Claude remote images are blocked, so the plain map is the only one
+  if(LIVE){
+    const sat=L.tileLayer('https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg',{pane:'sat',maxNativeZoom:14,maxZoom:15,attribution:'<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless</a> by EOX (Contains modified Copernicus Sentinel data 2024)'});
+    const lay=on=>{$('lay1').setAttribute('aria-pressed',!on);$('lay2').setAttribute('aria-pressed',on);on?sat.addTo(map):sat.remove();map.setMaxZoom(on?15:10.5);const o=on?0:1;reg.setStyle({color:on?'#fff':'#8fb0cf',fillOpacity:o});fil.setStyle({fillOpacity:o});out.setStyle({color:on?'#dfe7ee':'#c3ccd6',fillOpacity:o});$('map').classList.toggle('sat',on);draw()};
+    $('lays').hidden=false;$('lay1').onclick=()=>lay(false);$('lay2').onclick=()=>lay(true);
+  }
+  $('lay0').onclick=()=>{map.closePopup();fit()};
   const zoomed=()=>{const z=map.getZoom();z>=6.6?map.addLayer(t2):map.removeLayer(t2);z>=6?map.addLayer(road):map.removeLayer(road);draw()};
-  const floor=()=>map.setMinZoom(map.getBoundsZoom(BB,true)); floor(); fit(); map.on('zoomend',zoomed); map.on('moveend',sharp); lay(1); zoomed();
+  const floor=()=>map.setMinZoom(map.getBoundsZoom(BB,true)); floor(); fit(); map.on('zoomend',zoomed); zoomed();
   const coarse=matchMedia('(pointer:coarse)').matches;
   if(coarse){map.dragging.disable();$('hint').hidden=false;const on=()=>{map.dragging.enable();$('hint').hidden=true};map.on('click',on);map.on('zoomstart',e=>{if(e.originalEvent||map._loaded&&ready)on()});let ready=false;setTimeout(()=>ready=true,800);document.addEventListener('pointerdown',e=>{if(!e.target.closest('.mapbox')){map.dragging.disable();$('hint').hidden=false}})}
   else{map.on('focus click',()=>map.scrollWheelZoom.enable());map.on('mouseout',()=>map.scrollWheelZoom.disable())}
@@ -109,7 +104,7 @@ function draw(){
   if(!map)return; pins.clearLayers(); const z=map.getZoom(),G=[];
   for(const p of [...P].sort((a,b)=>b.lat-a.lat)){const c=map.project([p.lat,p.lon],z),g=G.find(g=>g.c.distanceTo(c)<30);g?(g.m.push(p),g.c=L.point(g.m.reduce((a,x)=>a+map.project([x.lat,x.lon],z).x,0)/g.m.length,g.m.reduce((a,x)=>a+map.project([x.lat,x.lon],z).y,0)/g.m.length)):G.push({c,m:[p]})}
   for(const g of G){
-    if(g.m.length>1&&z<map.getMaxZoom()-.01){L.marker(map.unproject(g.c,z),{title:g.m.map(p=>p.name).join('، '),icon:L.divIcon({className:'',iconSize:[42,53],iconAnchor:[21,51],html:grpSvg(g.m.length)})}).on('click',()=>map.fitBounds(L.latLngBounds(g.m.map(p=>[p.lat,p.lon])).pad(.6),{maxZoom:LIVE?12:10.5})).addTo(pins)}
+    if(g.m.length>1&&z<map.getMaxZoom()-.01){L.marker(map.unproject(g.c,z),{title:g.m.map(p=>p.name).join('، '),icon:L.divIcon({className:'',iconSize:[42,53],iconAnchor:[21,51],html:grpSvg(g.m.length)})}).on('click',()=>map.fitBounds(L.latLngBounds(g.m.map(p=>[p.lat,p.lon])).pad(.6),{maxZoom:12})).addTo(pins)}
     else for(const p of g.m)L.marker([p.lat,p.lon],{title:p.name,alt:p.name,icon:L.divIcon({className:'',iconSize:[34,43],iconAnchor:[17,41],popupAnchor:[0,-36],html:pinSvg(p,z>=7)})}).bindPopup(`<b>${esc(p.name)}</b>${TY[p.type]} في ${esc(p.gov)}<br>الإنجاز ${r0(prog(p))}%${seg(p)}<button class="btn" data-p="${esc(p.id)}">تفاصيل المشروع</button>`,{autoPanPadding:[24,60]}).addTo(pins)
   }
 }
